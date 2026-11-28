@@ -268,36 +268,32 @@
 	$effect(() => {
 		if (theme !== 'system') {
 			actualTheme = theme;
+			return;
 		}
 
-		if (typeof window !== 'undefined') {
-			if (theme === 'system') {
-				if (
-					window.matchMedia &&
-					window.matchMedia('(prefers-color-scheme: dark)').matches
-				) {
-					actualTheme = DARK;
-				} else {
-					actualTheme = LIGHT;
-				}
-			}
-
-			const mediaQueryList = window.matchMedia(
-				'(prefers-color-scheme: dark)'
-			);
-
-			const changeHandler = ({ matches }: MediaQueryListEvent) => {
-				if (theme !== 'system') return;
-				actualTheme = matches ? DARK : LIGHT;
-			};
-
-			if ('addEventListener' in mediaQueryList) {
-				mediaQueryList.addEventListener('change', changeHandler);
-			} else {
-				// @ts-expect-error deprecated API
-				mediaQueryList.addListener(changeHandler);
-			}
+		if (typeof window === 'undefined' || !window.matchMedia) {
+			actualTheme = LIGHT;
+			return;
 		}
+
+		const mediaQueryList = window.matchMedia(
+			'(prefers-color-scheme: dark)'
+		);
+		actualTheme = mediaQueryList.matches ? DARK : LIGHT;
+
+		const changeHandler = ({ matches }: MediaQueryListEvent) => {
+			if (theme !== 'system') return;
+			actualTheme = matches ? DARK : LIGHT;
+		};
+
+		if (typeof mediaQueryList.addEventListener === 'function') {
+			mediaQueryList.addEventListener('change', changeHandler);
+			return () =>
+				mediaQueryList.removeEventListener('change', changeHandler);
+		}
+
+		mediaQueryList.addListener(changeHandler);
+		return () => mediaQueryList.removeListener(changeHandler);
 	});
 
 	const handleBlur: FocusEventHandler<HTMLOListElement> = (event) => {

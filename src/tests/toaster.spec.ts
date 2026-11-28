@@ -1,9 +1,10 @@
-import { describe, it } from 'vitest';
+import { describe, it, vi } from 'vitest';
 import PropsToastTest from './PropsToastTest.svelte';
 import MultiToasterTest from './MultiToasterTest.svelte';
 import { render, waitFor } from '@testing-library/svelte';
 import { userEvent } from '@testing-library/user-event';
 import { toast, toastState } from '#lib/toast-state.svelte.js';
+import Toaster from '#lib/Toaster.svelte';
 import { sleep } from './utils.js';
 import type { ToasterProps } from '#lib/index.js';
 
@@ -22,6 +23,56 @@ function setup(props: { cb: (t: typeof toast) => void } & ToasterProps) {
 describe('Toaster', () => {
 	beforeEach(() => {
 		toastState.reset();
+	});
+
+	describe('system theme listener', () => {
+		afterEach(() => vi.unstubAllGlobals());
+
+		it.each(['modern', 'legacy'])('removes the %s listener on unmount', (api) => {
+			const add = vi.fn();
+			const remove = vi.fn();
+			const eventArgs = api === 'modern' ? ['change'] : [];
+			vi.stubGlobal(
+				'matchMedia',
+				vi.fn(() => ({
+					matches: false,
+					...(api === 'modern'
+						? { addEventListener: add, removeEventListener: remove }
+						: { addListener: add, removeListener: remove })
+				}))
+			);
+			const { unmount } = render(Toaster, { props: { theme: 'system' } });
+
+			expect(add).toHaveBeenCalledExactlyOnceWith(...eventArgs, expect.any(Function));
+			const handler = add.mock.calls[0]!.at(-1);
+			unmount();
+
+			expect(remove).toHaveBeenCalledExactlyOnceWith(...eventArgs, handler);
+		});
+
+		it('only listens while the theme is system', async () => {
+			const addEventListener = vi.fn();
+			const removeEventListener = vi.fn();
+			vi.stubGlobal(
+				'matchMedia',
+				vi.fn(() => ({ matches: false, addEventListener, removeEventListener }))
+			);
+			const { rerender, unmount } = render(Toaster, { props: { theme: 'system' } });
+			expect(addEventListener).toHaveBeenCalledTimes(1);
+			const firstHandler = addEventListener.mock.calls[0]![1];
+
+			await rerender({ theme: 'dark' });
+
+			expect(removeEventListener).toHaveBeenCalledExactlyOnceWith('change', firstHandler);
+			expect(addEventListener).toHaveBeenCalledTimes(1);
+
+			await rerender({ theme: 'system' });
+
+			expect(addEventListener).toHaveBeenCalledTimes(2);
+			const secondHandler = addEventListener.mock.calls[1]![1];
+			unmount();
+			expect(removeEventListener).toHaveBeenNthCalledWith(2, 'change', secondHandler);
+		});
 	});
 
 	it('applies classes.default only to toasts without a type', async () => {
