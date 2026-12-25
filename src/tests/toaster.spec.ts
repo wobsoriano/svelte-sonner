@@ -143,4 +143,23 @@ describe('Toaster', () => {
 		await user.click(trigger);
 		expect(container.querySelector('[data-close-button]')).not.toBeNull();
 	});
+
+	it('renders toast buttons as type="button" so they do not submit an enclosing form', async () => {
+		const { user, trigger, container } = setup({
+			cb: (toast) =>
+				toast('With buttons', {
+					action: { label: 'Undo', onClick: () => {} },
+					cancel: { label: 'Cancel', onClick: () => {} }
+				}),
+			toastOptions: { closeButton: true }
+		});
+
+		await user.click(trigger);
+
+		const buttons = container.querySelectorAll('[data-sonner-toast] button');
+		expect(buttons.length).toBe(3);
+		buttons.forEach((button) => {
+			expect(button).toHaveAttribute('type', 'button');
+		});
+	});
 });

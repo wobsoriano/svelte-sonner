@@ -563,6 +563,7 @@
 >
 	{#if closeButton && !toast.component && toastType !== 'loading' && closeIcon !== null}
 		<button
+			type="button"
 			aria-label={closeButtonAriaLabel}
 			data-disabled={disabled}
 			data-close-button
@@ -649,6 +650,7 @@
 				<toast.cancel />
 			{:else if isAction(toast.cancel)}
 				<button
+					type="button"
 					data-button
 					data-cancel
 					style={toast.cancelButtonStyle ?? cancelButtonStyle}
@@ -672,6 +674,7 @@
 				<toast.action />
 			{:else if isAction(toast.action)}
 				<button
+					type="button"
 					data-button=""
 					style={toast.actionButtonStyle ?? actionButtonStyle}
 					class={cn(
