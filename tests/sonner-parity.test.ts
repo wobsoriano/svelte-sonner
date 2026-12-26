@@ -140,3 +140,28 @@ test('toasts are routed to the toaster matching their toasterId', async ({ page 
 	await expect(defaultList.getByText('My default toast')).toHaveCount(1);
 	await expect(defaultList.getByText('Secondary toast')).toHaveCount(0);
 });
+
+test('stack folds and auto-closes after a toast is closed with its close button', async ({
+	page
+}) => {
+	await page.goto('/test?closeButton');
+	await page.getByTestId('three-toasts').click();
+
+	const toasts = page.locator('[data-sonner-toast]');
+	await expect(toasts).toHaveCount(3);
+	// hover() waits for the enter animation, then opens the stack
+	await toasts.filter({ hasText: 'Third' }).hover();
+	await expect(toasts.first()).toHaveAttribute('data-expanded', 'true');
+
+	await toasts.filter({ hasText: 'First' }).locator('[data-close-button]').click();
+	await expect(toasts).toHaveCount(2);
+
+	// The closed toast left from under a still mouse, so the stack stays open (#149)
+	await page.waitForTimeout(500);
+	await expect(toasts.first()).toHaveAttribute('data-expanded', 'true');
+
+	await page.mouse.move(10, 10);
+	await expect(toasts.first()).toHaveAttribute('data-expanded', 'false');
+	// The 4s duration restarts once the stack folds
+	await expect(toasts).toHaveCount(0, { timeout: 6000 });
+});

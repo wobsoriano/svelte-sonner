@@ -359,9 +359,22 @@
 			Math.abs(currentPosition.x - lastMousePosition.x) > 1 ||
 			Math.abs(currentPosition.y - lastMousePosition.y) > 1;
 
-		if (!interacting && mouseActuallyMoved) {
+		if (interacting) return;
+		if (mouseActuallyMoved) {
 			expanded = false;
+			return;
 		}
+
+		// the pointer is outside the list now, so no other mouseleave will
+		// come. Collapse on the next move unless it is back over the list.
+		const list = event.currentTarget;
+		document.addEventListener(
+			'mousemove',
+			(moveEvent) => {
+				if (!list.contains(moveEvent.target as Node)) expanded = false;
+			},
+			{ once: true }
+		);
 	};
 
 	const handleMouseMove: MouseEventHandler<HTMLOListElement> = (event) => {
