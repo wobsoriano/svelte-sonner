@@ -12,6 +12,7 @@
 		| SwipeDirection[]
 		| undefined;
 	const secondToaster = params.has('secondToaster');
+	const closeButton = params.has('closeButton');
 
 	// Runs during component init, before the <Toaster /> below has mounted
 	if (params.has('toastOnMount')) {
@@ -38,6 +39,7 @@
 	{position}
 	{gap}
 	{swipeDirections}
+	{closeButton}
 	toastOptions={{
 		classes: {
 			default: 'default-toast-classname',
@@ -83,6 +85,13 @@
 			})}
 	>
 		Action
+	</button>
+	<button
+		data-testid="three-toasts"
+		onclick={() =>
+			['First', 'Second', 'Third'].forEach((text) => toast(text))}
+	>
+		Three toasts
 	</button>
 	<button
 		data-testid="toast-to-secondary"
